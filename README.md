@@ -18,6 +18,8 @@ Pricing and model details were checked on **Dec 11, 2026**. Promotions and price
 8. [Cost comparison](#cost-comparison)
 9. [Limits](#limits)
 
+**Also in this repo:** [Always-on agent guide](docs/always-on-agent.md) (OpenBot running Hermes toward your goals on a schedule), [setup checklist](docs/setup-checklist.md), install scripts in [`scripts/`](scripts/), the Hermes approvals block in [`config/`](config/), and goal-file templates in [`templates/agent/`](templates/agent/).
+
 ## The short version
 
 On a 16 GB MacBook Air, use **Qwen3.5-9B at Q4_K_M**, served by `llama-server` with a **64K context** and a **q4_0 KV cache**. Point Hermes Agent at it as a custom endpoint. Hermes's own Mac guide recommends this combination for 8 to 16 GB machines, and it leaves a few GB free for everything else.
@@ -44,6 +46,16 @@ Run `Apple menu > About This Mac`. The **Chip** and **Memory** lines decide whic
 ## Setup
 
 About 30 to 45 minutes, most of it downloads. You need Homebrew.
+
+**Quick install.** These scripts do steps 1 to 3 below. They check first and skip anything already installed, use no sudo and add no keys:
+
+```bash
+bash scripts/setup.sh          # llama.cpp, downloader, model (needs about 8 GB free)
+bash scripts/start-server.sh   # PORT=8081 if 8080 is already taken
+bash scripts/check.sh          # what's done and what's left
+```
+
+The steps below are the same thing by hand, with the reasons.
 
 **1. Install llama.cpp and the Hugging Face downloader**
 
@@ -147,7 +159,7 @@ Ask: "List the files in this folder." It works when Hermes runs a real tool call
 
 OpenBot (by nightly-labs) is a local-first desktop app for persistent AI teammates. Each agent keeps its own folder, queue, memory and routines. It can drive Hermes Agent directly over ACP (Agent Client Protocol). Because Hermes uses whatever model it's set to, the chain **OpenBot → Hermes → llama-server** keeps the whole run on your Mac.
 
-**Before you run OpenBot:** its README says that once you accept the first-launch terms, agents run with full access and no per-action approval. They can edit files, run commands, use the network and drive the browser on their own. So:
+**Before you run OpenBot:** new agents start with **Full access**, so they can edit files, run commands, use the network and drive the browser on their own. Since 0.85.0 each agent can be set to **Workspace only** or **Ask first** instead, and Hermes's own approval rules apply too (see [Lock it down](docs/always-on-agent.md#lock-it-down)). Even so:
 
 - Run OpenBot in a **separate macOS user account** (System Settings > Users & Groups) with no work sign-ins, work files or saved passwords, and keep a backup.
 - Or use a folder that holds nothing important.

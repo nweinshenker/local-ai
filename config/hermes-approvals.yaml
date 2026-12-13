@@ -1,0 +1,28 @@
+# Merge this block into ~/.hermes/config.yaml.
+# If the file already has an `approvals:` section, merge the keys into it
+# instead of adding a second `approvals:` section.
+#
+# Why each line is here:
+#   mode: manual      Hermes asks you before every risky command. Switch to
+#                     `smart` after a week of clean runs; smart lets a helper
+#                     model approve low-risk commands.
+#   timeout: 300      An unanswered approval request is denied after 5 minutes.
+#   cron_mode / unattended_mode: deny
+#                     With nobody there to answer, a risky command is refused
+#                     instead of allowed. Both already default to deny; writing
+#                     them down keeps a later edit from flipping them silently.
+#   deny:             Refused before any other setting is checked.
+#
+# Source: Hermes Agent security guide (website/docs/user-guide/security.md
+# in the hermes-agent repo).
+
+approvals:
+  mode: manual
+  timeout: 300
+  cron_mode: deny
+  unattended_mode: deny
+  deny:
+    - "git push*"
+    - "*curl*|*sh*"
+    - "sudo *"
+    - "rm -rf *"
