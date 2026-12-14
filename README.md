@@ -18,7 +18,7 @@ Pricing and model details were checked on **Dec 11, 2026**. Promotions and price
 8. [Cost comparison](#cost-comparison)
 9. [Limits](#limits)
 
-**Also in this repo:** [Always-on agent guide](docs/always-on-agent.md) (OpenBot running Hermes toward your goals on a schedule), [setup checklist](docs/setup-checklist.md), [architecture decisions](docs/decisions/README.md) (MADR), install scripts in [`scripts/`](scripts/), the Hermes approvals block in [`config/`](config/), and goal-file templates in [`templates/agent/`](templates/agent/).
+**Also in this repo:** [Dashboard](dashboard/README.md) (an Electron window for llama-server's status, speed and logs, Hermes's log and the agent's files), [Always-on agent guide](docs/always-on-agent.md) (OpenBot running Hermes toward your goals on a schedule), [setup checklist](docs/setup-checklist.md), [architecture decisions](docs/decisions/README.md) (MADR), install scripts in [`scripts/`](scripts/), the Hermes approvals block in [`config/`](config/), and goal-file templates in [`templates/agent/`](templates/agent/).
 
 ## The short version
 

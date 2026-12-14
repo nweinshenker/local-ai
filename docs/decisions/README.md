@@ -12,3 +12,9 @@ Architecture decisions for this setup, one file each, in [MADR](https://github.c
 | [0005](0005-guardrails-outside-the-agent.md) | Guardrails in settings and accounts, not the prompt | accepted |
 | [0006](0006-self-improvement-through-reviewed-skills.md) | Improve through reviewed skills gated by evals | accepted |
 | [0007](0007-model-agnostic-local-endpoint.md) | The local model is a setting, served as `local`; path to a coding cluster | accepted |
+| [0008](0008-electron-with-plain-typescript.md) | Dashboard: Electron in plain TypeScript, no UI framework or bundler | proposed |
+| [0009](0009-read-status-from-llama-server-pages-and-log.md) | Dashboard: status from llama-server's pages, per-request speed from its log | proposed |
+| [0010](0010-sandboxed-window-local-only-network.md) | Dashboard: sandboxed window, network only to 127.0.0.1 | proposed |
+| [0011](0011-start-stop-through-repo-script-only-llama-server.md) | Dashboard: start through the repo script; stop only llama-server | proposed |
+| [0012](0012-settings-file-with-repo-defaults.md) | Dashboard: port and model from `config/local.env`, optional settings file | proposed |
+| [0013](0013-model-agnostic-dashboard.md) | Dashboard: show whichever model is loaded; start models by profile | proposed |

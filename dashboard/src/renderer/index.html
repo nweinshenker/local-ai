@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'" />
+  <title>Local AI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" id="state-dot"></span>
+      <div>
+        <h1>Local AI</h1>
+        <div class="sub" id="state-text">Checking llama-server…</div>
+      </div>
+    </div>
+    <div class="facts" id="facts"></div>
+    <div class="actions">
+      <span class="action-msg" id="action-msg" role="status"></span>
+      <button id="btn-start" class="btn primary">Start server</button>
+      <button id="btn-stop" class="btn danger">Stop server</button>
+    </div>
+  </header>
+
+  <section class="cards">
+    <div class="card">
+      <div class="label">Prefill <span class="hint">reading your prompt</span></div>
+      <div class="big"><span id="prefill">–</span><small>tok/s</small></div>
+      <div class="meta" id="prefill-meta">No requests yet</div>
+    </div>
+    <div class="card">
+      <div class="label">Decode <span class="hint">writing the reply</span></div>
+      <div class="big"><span id="decode">–</span><small>tok/s</small></div>
+      <div class="meta" id="decode-meta">No requests yet</div>
+    </div>
+    <div class="card">
+      <div class="label">Right now</div>
+      <div class="big" id="now">Idle</div>
+      <div class="meta" id="now-meta"></div>
+    </div>
+    <div class="card">
+      <div class="label">Memory</div>
+      <div class="big"><span id="mem">–</span><small id="mem-unit">GB</small></div>
+      <div class="bar"><div id="mem-bar"></div><div id="mem-bar-llama" class="llama"></div></div>
+      <div class="meta" id="mem-meta"></div>
+    </div>
+    <div class="card">
+      <div class="label">Disk free</div>
+      <div class="big"><span id="disk">–</span><small>GB</small></div>
+      <div class="bar"><div id="disk-bar"></div></div>
+      <div class="meta" id="disk-meta"></div>
+    </div>
+  </section>
+
+  <section class="charts panel">
+    <div class="panel-head">
+      <h2>Speed per request</h2>
+      <span class="hint" id="chart-hint">Last 30 requests, read from the log's timing lines</span>
+    </div>
+    <div class="chart-row">
+      <figure><figcaption>Prefill tok/s</figcaption><svg id="chart-prefill" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></figure>
+      <figure><figcaption>Decode tok/s</figcaption><svg id="chart-decode" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></figure>
+      <figure><figcaption>Tokens per request (prompt + reply)</figcaption><svg id="chart-tokens" viewBox="0 0 400 110" preserveAspectRatio="none"></svg></figure>
+    </div>
+  </section>
+
+  <main class="split">
+    <section class="panel logs">
+      <div class="panel-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-source="llama">llama-server</button>
+          <button class="tab" data-source="hermes">Hermes</button>
+        </div>
+        <div class="filters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="requests">Requests</button>
+          <button class="chip" data-filter="problems">Warnings &amp; errors</button>
+          <input id="log-search" type="search" placeholder="Filter text" />
+          <button class="chip" id="btn-pause">Pause</button>
+        </div>
+      </div>
+      <div class="log-file" id="log-file"></div>
+      <div class="log" id="log" tabindex="0"></div>
+    </section>
+
+    <section class="panel agent">
+      <div class="panel-head">
+        <h2>Agent</h2>
+        <select id="agent-select" aria-label="Agent"></select>
+      </div>
+      <div id="agent-empty" class="empty"></div>
+      <div id="agent-body">
+        <div class="block needs" id="needs-block">
+          <h3>Needs you <span class="count" id="needs-count">0</span></h3>
+          <ul id="needs"></ul>
+        </div>
+        <div class="block">
+          <h3>Progress</h3>
+          <dl id="progress"></dl>
+        </div>
+        <div class="block">
+          <h3>Goals</h3>
+          <ol id="goals" class="goals"></ol>
+        </div>
+        <div class="block">
+          <h3>Journal <span class="hint" id="journal-date"></span></h3>
+          <ul id="journal" class="journal"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot" id="foot"></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
