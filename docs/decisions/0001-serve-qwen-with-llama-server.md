@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "accepted; model choice superseded by ADR-0007"
 date: 2026-12-13
 decision-makers: nweinshenker
 tags:

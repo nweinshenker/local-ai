@@ -6,10 +6,11 @@ Tick each box as you go, so you can see where you stopped. `bash scripts/check.s
 
 - [ ] `About This Mac` shows Apple silicon and 16 GB or more
 - [ ] 15 GB or more of free disk
-- [ ] `bash scripts/setup.sh` finished: llama.cpp and the Qwen3.5-9B Q4_K_M model (5.3 GB)
+- [ ] Model chosen in `config/local.env` (default Qwen3.5-9B; options in `config/models/`)
+- [ ] `bash scripts/setup.sh` finished: llama.cpp and the chosen model
 - [ ] `bash scripts/start-server.sh` running, and `curl http://127.0.0.1:8080/v1/models` answers (or your `PORT=`)
 - [ ] Hermes Agent installed (`hermes --version`)
-- [ ] `hermes model` set to the local Custom endpoint, 65536 context
+- [ ] Hermes has the `local` option (model `local`, your port), or `hermes model` set to it
 - [ ] No `fallback_providers:` in `~/.hermes/config.yaml`
 - [ ] Hermes test: it lists a test folder with a real tool call
 

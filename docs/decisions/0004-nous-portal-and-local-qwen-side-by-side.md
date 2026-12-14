@@ -6,11 +6,11 @@ tags:
   - model-routing
 ---
 
-# Keep Nous Portal for everyday Hermes chats and pin the always-on agent to local Qwen
+# Keep Nous Portal for everyday Hermes chats and pin the always-on agent to the local model
 
 ## Context and Problem Statement
 
-Hermes is signed in to Nous Portal (`hermes setup --portal`), which gives cloud models under one account, and it's also meant to use local Qwen on llama-server. Hermes has one default model, and OpenBot starts Hermes with whatever it's set to. How do the portal and local Qwen live side by side without the always-on agent quietly moving to the cloud?
+Hermes is signed in to Nous Portal (`hermes setup --portal`), which gives cloud models under one account, and it's also meant to use a local open model on llama-server (Qwen3.5-9B by default; see [0007](0007-model-agnostic-local-endpoint.md)). Hermes has one default model, and OpenBot starts Hermes with whatever it's set to. How do the portal and the local model live side by side without the always-on agent quietly moving to the cloud?
 
 ## Decision Drivers
 
@@ -21,16 +21,16 @@ Hermes is signed in to Nous Portal (`hermes setup --portal`), which gives cloud 
 
 ## Considered Options
 
-* Portal stays the default; local Qwen is added as a second endpoint, and the OpenBot agent picks Qwen in its model picker
-* Local Qwen becomes the default; portal models are used with `/model ... --provider nous`
+* Portal stays the default; the local model is added as a second endpoint, and the OpenBot agent picks it in its model picker
+* The local model becomes the default; portal models are used with `/model ... --provider nous`
 * A separate Hermes profile for the always-on agent
-* Local Qwen as default, with Nous Portal under `fallback_providers`
+* The local model as default, with Nous Portal under `fallback_providers`
 
 ## Decision Outcome
 
-We chose "Portal stays the default, OpenBot agent picks Qwen", because it leaves everyday Hermes chats on the portal and changes only the one agent that runs unattended. Add local Qwen as a model alias with its own endpoint (Hermes's `model_aliases` accept `provider: custom` with a `base_url`), and select Qwen in the OpenBot agent's model picker.
+We chose "Portal stays the default, OpenBot agent picks the local model", because it leaves everyday Hermes chats on the portal and changes only the one agent that runs unattended. Add the local server as a model alias named `local`, with model `local` (the name llama-server serves under) and its own endpoint (Hermes's `model_aliases` accept `provider: custom` with a `base_url`), and select it in the OpenBot agent's model picker.
 
-If OpenBot's model picker doesn't list the local endpoint, use the second option instead: set the default to local Qwen with `hermes model`, and reach portal models with `/model <name> --provider nous` (add `--once` for a single turn).
+If OpenBot's model picker doesn't list the local endpoint, use the second option instead: set the default to the local endpoint with `hermes model`, and reach portal models with `/model <name> --provider nous` (add `--once` for a single turn).
 
 We rejected "a separate profile", because it's unclear whether OpenBot starts `hermes acp` with a chosen profile, and skills learned in one profile wouldn't carry over.
 

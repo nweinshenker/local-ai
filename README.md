@@ -1,6 +1,6 @@
 # local-ai
 
-A plan for running a local AI agent on a 16 GB MacBook Air: Qwen3.5-9B (Q4_K_M) served by llama.cpp's `llama-server`, Hermes Agent pointed at it as a custom endpoint, and OpenBot on top of Hermes. It also covers how to benchmark the setup against a cloud model and what it costs compared with the alternatives.
+A plan for running a local AI agent on a 16 GB MacBook Air: Qwen3.5-9B (Q4_K_M) served by llama.cpp's `llama-server`, Hermes Agent pointed at it as a custom endpoint, and OpenBot on top of Hermes. It also covers how to benchmark the setup against a cloud model and what it costs compared with the alternatives. Qwen3.5-9B is the default, but the model is one setting: any open model in [`config/models/`](config/models/README.md) can take its place, so the setup keeps up as new open models come out. The aim is to augment cloud AI for open development, not replace it.
 
 Everything here runs on your own Mac unless a section says otherwise. Nothing in this repo starts a process on its own; you run each command yourself.
 
@@ -47,11 +47,11 @@ Run `Apple menu > About This Mac`. The **Chip** and **Memory** lines decide whic
 
 About 30 to 45 minutes, most of it downloads. You need Homebrew.
 
-**Quick install.** These scripts do steps 1 to 3 below. They check first and skip anything already installed, use no sudo and add no keys:
+**Quick install.** These scripts do steps 1 to 3 below for whichever open model you choose in `config/local.env` (default Qwen3.5-9B; [today's options](config/models/README.md)). They check first and skip anything already installed, use no sudo and add no keys:
 
 ```bash
-bash scripts/setup.sh          # llama.cpp, downloader, model (needs about 8 GB free)
-bash scripts/start-server.sh   # PORT=8081 if 8080 is already taken
+bash scripts/setup.sh          # llama.cpp, downloader, model (needs 15 GB free)
+bash scripts/start-server.sh   # serves it as "local"; PORT=8081 if 8080 is taken
 bash scripts/check.sh          # what's done and what's left
 ```
 
