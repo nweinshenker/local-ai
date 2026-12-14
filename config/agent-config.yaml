@@ -1,0 +1,39 @@
+# Hermes settings for one always-on agent. scripts/setup-agent.sh copies this to
+# ~/agents/<name>/.hermes/config.yaml the first time and never overwrites it.
+# This is the agent's own Hermes home, separate from your everyday ~/.hermes,
+# so nothing here changes your normal Hermes chats (ADR 0015).
+
+# The local model. llama-server always serves it under the name "local".
+model:
+  provider: custom
+  base_url: "http://127.0.0.1:__PORT__/v1"
+  default: local
+  context_length: 65536
+
+# Cloud fallback: used only when the local model fails (server down, repeated
+# errors). Not set here because it needs your sign-in. Add it with:
+#   bash scripts/agent.sh <name> fallback add
+# and see what it would use with:  bash scripts/agent.sh <name> fallback list
+# Each fallback run costs money, so give that account a spending limit.
+
+# Ask before risky commands. With nobody there (a scheduled run), refuse.
+#   mode: manual   ask about every risky command. Switch to `smart` after a
+#                  clean week; smart lets a helper model approve low-risk ones.
+#   timeout: 300   an unanswered request is denied after 5 minutes.
+#   deny:          refused before any other setting is checked.
+approvals:
+  mode: manual
+  timeout: 300
+  cron_mode: deny
+  unattended_mode: deny
+  deny:
+    - "git push*"
+    - "*curl*|*sh*"
+    - "sudo *"
+    - "rm -rf *"
+
+# Every skill or memory the agent wants to save waits for your yes.
+skills:
+  write_approval: true
+memory:
+  write_approval: true

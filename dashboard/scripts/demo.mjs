@@ -61,7 +61,7 @@ writeFileSync(join(agent, 'journal', '2026-12-13.md'), [
   '- 21:00 starting: section 3, "The KV cache"',
 ].join('\n') + '\n');
 writeFileSync(join(hermes, 'agent.log'), [
-  '2026-12-13 21:00:02 INFO acp: session started (OpenBot)',
+  '2026-12-13 21:00:02 INFO cron: job goal-loop started',
   '2026-12-13 21:00:03 INFO model: custom endpoint http://127.0.0.1:8081/v1 (Qwen3.5-9B-Q4_K_M)',
   '2026-12-13 21:00:09 INFO tool: read_file PROGRESS.md',
   '2026-12-13 21:00:15 INFO tool: write_file notes/quantization.md',

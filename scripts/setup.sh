@@ -2,7 +2,7 @@
 # One-time setup: llama.cpp, the Hugging Face downloader and the chosen model.
 #
 # Safe to run more than once: it checks first and skips anything already done.
-# It uses no sudo, adds no API keys, and doesn't change Hermes or OpenBot
+# It uses no sudo, adds no API keys, and doesn't change Hermes
 # settings. It does not install Hermes Agent (see docs/always-on-agent.md).
 #
 # Usage: bash scripts/setup.sh                          (model from config/local.env)
@@ -71,4 +71,4 @@ fi
 say "Next"
 echo "    1. Start the server:   bash scripts/start-server.sh"
 echo "    2. Check everything:   bash scripts/check.sh"
-echo "    3. Hermes setup:       docs/always-on-agent.md, Install step 3"
+echo "    3. Create the agent:   bash scripts/setup-agent.sh"

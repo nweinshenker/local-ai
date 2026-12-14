@@ -2,7 +2,7 @@
 
 Each `.env` file here describes one open model: where to download it and how to serve it. Pick one with `LOCAL_MODEL=` in `config/local.env`, or for one run with `LOCAL_MODEL=gemma-4-e4b bash scripts/start-server.sh`.
 
-The server always names the model `local` (`llama-server --alias local`), so Hermes and OpenBot keep working when you swap models. See [ADR 0007](../../docs/decisions/0007-model-agnostic-local-endpoint.md).
+The server always names the model `local` (`llama-server --alias local`), so Hermes keeps working when you swap models. See [ADR 0007](../../docs/decisions/0007-model-agnostic-local-endpoint.md).
 
 ## Open models that fit a 16 GB Mac (checked Dec 13, 2026)
 

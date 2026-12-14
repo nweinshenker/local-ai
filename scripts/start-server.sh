@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start llama-server for the chosen model: 64K context (Hermes's minimum),
 # q4_0 KV cache, one request at a time, listening only on this Mac.
-# The model is always served under the name "local", so Hermes and OpenBot
+# The model is always served under the name "local", so Hermes
 # don't change when you swap models.
 #
 # Usage: bash scripts/start-server.sh

@@ -12,11 +12,11 @@ export interface DashboardConfig {
   startScript: string;
   /** Model profile in the repo's config/models/ (file name without .env), passed to the start script as LOCAL_MODEL. Empty uses the repo's config/local.env. */
   model: string;
-  /** Folder that holds one subfolder per OpenBot agent. */
+  /** Folder that holds one subfolder per agent (~/agents). */
   agentsDir: string;
   /** Agent to show first. Empty means the most recently active one. */
   agentId: string;
-  /** Hermes Agent's log folder (~/.hermes/logs). */
+  /** The agent's Hermes log folder (~/agents/worker/.hermes/logs). */
   hermesLogsDir: string;
   /** How often the window refreshes, in milliseconds. */
   pollMs: number;

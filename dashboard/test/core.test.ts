@@ -56,7 +56,8 @@ test('settings: defaults match the repo, and remote hosts are refused', () => {
   assert.equal(d.port, 8080);
   assert.equal(d.logFile, '/Users/n/local-ai/llama-server.log');
   assert.equal(d.startScript, '/Users/n/local-ai/scripts/start-server.sh');
-  assert.equal(d.agentsDir, '/Users/n/OpenBot/Agents');
+  assert.equal(d.agentsDir, '/Users/n/agents');
+  assert.equal(d.hermesLogsDir, '/Users/n/agents/worker/.hermes/logs');
   assert.throws(() => mergeConfig(d, { host: '10.0.0.2' }, '/Users/n'));
   assert.throws(() => mergeConfig(d, { port: 'abc' }, '/Users/n'));
   const moved = mergeConfig(d, { repoDir: '~/code/local-ai', port: 8090 }, '/Users/n');

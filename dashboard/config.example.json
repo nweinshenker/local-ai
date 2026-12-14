@@ -1,7 +1,7 @@
 {
   "repoDir": "~/local-ai",
   "model": "",
-  "agentsDir": "~/OpenBot/Agents",
+  "agentsDir": "~/agents",
   "agentId": "",
-  "hermesLogsDir": "~/.hermes/logs"
+  "hermesLogsDir": "~/agents/worker/.hermes/logs"
 }

@@ -1,2 +1,4 @@
 config/local.env
 llama-server.log
+result
+result-*

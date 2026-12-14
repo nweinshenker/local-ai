@@ -1,6 +1,6 @@
 # local-ai
 
-A plan for running a local AI agent on a 16 GB MacBook Air: Qwen3.5-9B (Q4_K_M) served by llama.cpp's `llama-server`, Hermes Agent pointed at it as a custom endpoint, and OpenBot on top of Hermes. It also covers how to benchmark the setup against a cloud model and what it costs compared with the alternatives. Qwen3.5-9B is the default, but the model is one setting: any open model in [`config/models/`](config/models/README.md) can take its place, so the setup keeps up as new open models come out. The aim is to augment cloud AI for open development, not replace it.
+A plan for running a local AI agent on a 16 GB MacBook Air: Qwen3.5-9B (Q4_K_M) served by llama.cpp's `llama-server`, Hermes Agent pointed at it as a custom endpoint, and Hermes's own scheduler keeping an agent working in the background. It also covers how to benchmark the setup against a cloud model and what it costs compared with the alternatives. Qwen3.5-9B is the default, but the model is one setting: any open model in [`config/models/`](config/models/README.md) can take its place, so the setup keeps up as new open models come out. The aim is to augment cloud AI for open development, not replace it.
 
 Everything here runs on your own Mac unless a section says otherwise. Nothing in this repo starts a process on its own; you run each command yourself.
 
@@ -11,14 +11,14 @@ Pricing and model details were checked on **Dec 11, 2026**. Promotions and price
 1. [The short version](#the-short-version)
 2. [Setup](#setup)
 3. [Hermes Agent on the local endpoint](#hermes-agent-on-the-local-endpoint)
-4. [OpenBot on Hermes](#openbot-on-hermes)
+4. [Always-on agent](#always-on-agent)
 5. [Benchmark plan](#benchmark-plan)
 6. [Eval task set](#eval-task-set)
 7. [Benchmark commands](#benchmark-commands)
 8. [Cost comparison](#cost-comparison)
 9. [Limits](#limits)
 
-**Also in this repo:** [Dashboard](dashboard/README.md) (an Electron window for llama-server's status, speed and logs, Hermes's log and the agent's files), [Always-on agent guide](docs/always-on-agent.md) (OpenBot running Hermes toward your goals on a schedule), [setup checklist](docs/setup-checklist.md), [architecture decisions](docs/decisions/README.md) (MADR), install scripts in [`scripts/`](scripts/), the Hermes approvals block in [`config/`](config/), and goal-file templates in [`templates/agent/`](templates/agent/).
+**Also in this repo:** [Dashboard](dashboard/README.md) (an Electron window for llama-server's status, speed and logs, Hermes's log and the agent's files), [Always-on agent guide](docs/always-on-agent.md) (Hermes working toward your goals on a schedule, kept running by launchd, with a cloud fallback and a per-agent sandbox defined in [`nix/`](nix/agents.nix)), [setup checklist](docs/setup-checklist.md), [architecture decisions](docs/decisions/README.md) (MADR), install scripts in [`scripts/`](scripts/), the Hermes approvals block in [`config/`](config/), and goal-file templates in [`templates/agent/`](templates/agent/).
 
 ## The short version
 
@@ -155,34 +155,31 @@ Ask: "List the files in this folder." It works when Hermes runs a real tool call
 - **Ollama unloads idle models after 5 minutes.** `OLLAMA_KEEP_ALIVE=24h` keeps Qwen loaded.
 - **It's an agent with a terminal on your real Mac.** For eval runs, use a throwaway folder (`~/hermes-evals/`) or Hermes's Docker terminal backend, so a confused model can't reach real files.
 
-## OpenBot on Hermes
+## Always-on agent
 
-OpenBot (by nightly-labs) is a local-first desktop app for persistent AI teammates. Each agent keeps its own folder, queue, memory and routines. It can drive Hermes Agent directly over ACP (Agent Client Protocol). Because Hermes uses whatever model it's set to, the chain **OpenBot → Hermes → llama-server** keeps the whole run on your Mac.
+Hermes can keep an agent working by itself: its scheduler wakes the agent every hour, and the agent reads its goals, does one step and writes down where it stopped. Everything in the chain **Hermes → llama-server** is MIT-licensed and stays on your Mac. An earlier version of this plan put OpenBot on top; it was dropped because its PolyForm Noncommercial licence rules out business use ([ADR 0014](docs/decisions/0014-hermes-cron-replaces-openbot.md)).
 
-**Before you run OpenBot:** new agents start with **Full access**, so they can edit files, run commands, use the network and drive the browser on their own. Since 0.85.0 each agent can be set to **Workspace only** or **Ask first** instead, and Hermes's own approval rules apply too (see [Lock it down](docs/always-on-agent.md#lock-it-down)). Even so:
+```bash
+bash scripts/setup-agent.sh        # ~/agents/worker: goal files, its own Hermes settings, the hourly job
+bash scripts/install-services.sh   # launchd keeps llama-server and the agent's scheduler running
+bash scripts/check.sh              # what's done and what's left
+```
 
-- Run OpenBot in a **separate macOS user account** (System Settings > Users & Groups) with no work sign-ins, work files or saved passwords, and keep a backup.
-- Or use a folder that holds nothing important.
+Each agent lives in one folder with its own Hermes home, so your everyday Hermes is untouched. Its main model is the local one; a cloud fallback is one command to add, and it costs money each time it's used. A sandbox defined in [`nix/agents.nix`](nix/agents.nix) limits each agent to its own folder, a network level and a list of tools. The full guide, including what has and hasn't been tested on a Mac, is [docs/always-on-agent.md](docs/always-on-agent.md).
 
-**Connect it**
-
-1. Make sure `hermes model` is pointed at `http://127.0.0.1:8080/v1` and `llama-server` is running.
-2. In OpenBot, open **Server settings > Providers** and find the **Hermes Agent** row. OpenBot starts Hermes with `hermes acp`, using the model set in Hermes. If the row offers a Download button, it runs the same official installer.
-3. Create a new agent, choose **Hermes Agent** as its provider, then open its model picker and select the Qwen model. If Qwen is missing, run `hermes model` again.
-
-The menu names above come from OpenBot's README and changelog, so they may read slightly differently in the app.
+**Before you leave it running:** without the sandbox, the agent has the same access as your account. Install the sandbox, or run it in a **separate macOS user account** (System Settings > Users & Groups) with no work sign-ins, work files or saved passwords.
 
 **Test it**
 
-Send the agent: *"Create a file called hello.md in your folder with one line saying which model you are, then list your folder."* It works when:
+Send the agent: *"Create a file called hello.md in your folder with one line saying which model you are, then list your folder."* (`bash scripts/agent.sh worker chat -q "..."`). It works when:
 
-- the `llama-server` window prints a new request with its timing,
-- `hello.md` appears in `~/OpenBot/Agents/<agent-id>`,
+- `llama-server.log` shows a new request with its timing,
+- `hello.md` appears in `~/agents/worker`,
 - with Wi-Fi off, the agent still answers. That's proof the model runs fully on your Mac.
 
-For longer runs, keep the Mac plugged in and run `caffeinate -i` in a spare Terminal window. Agents stop when the Mac sleeps or the lid closes.
+Agents stop when the Mac sleeps or the lid closes, so keep it plugged in and open.
 
-**Long tasks to run through OpenBot**
+**Long tasks to run through the agent**
 
 Each of these should take a capable agent 30 or more tool calls, so you can see how a model holds up as context fills:
 
@@ -253,7 +250,7 @@ Sizes for Q5, Q6 and Q8 are estimates from bits per weight. Check the real sizes
 
 ### Long-running comparison
 
-Hold the harness fixed (Hermes, or OpenBot on Hermes) and swap only the model:
+Hold the harness fixed (Hermes) and swap only the model:
 
 - Qwen3.5-9B Q4_K_M on the Air, via `llama-server`
 - Hermes 4 14B at Q3_K_M or Q4_K_M, also via `llama-server`. It's a Nous fine-tune of Qwen3-14B built for tool calling. It's tight on 16 GB, and its Qwen3 base has a shorter native context, so check its model card for long-context settings first.

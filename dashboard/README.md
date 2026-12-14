@@ -1,6 +1,6 @@
 # Local AI dashboard
 
-A desktop window for your local AI stack, in place of Terminal tabs and `tail -f`. It shows llama-server's status and speed, its live log, Hermes's log, and your OpenBot agent's goals, progress, journal and anything waiting on you. It works with any open model that llama-server loads.
+A desktop window for your local AI stack, in place of Terminal tabs and `tail -f`. It shows llama-server's status and speed, its live log, Hermes's log, and your agent's goals, progress, journal and anything waiting on you. It works with any open model that llama-server loads.
 
 ![Dashboard with sample data](docs/screenshot.png)
 
@@ -16,7 +16,7 @@ A desktop window for your local AI stack, in place of Terminal tabs and `tail -f
 | Memory | How much llama-server holds, against everything in use | `ps` for the server's process; macOS totals |
 | Disk free | Free space, amber under 15 GB, red under 10 GB | The disk your home folder is on |
 | Speed per request | Prefill, decode and tokens for the last 30 requests | The same log lines |
-| Logs | llama-server's log or Hermes's newest log, live, with filters for requests or warnings and errors | `~/local-ai/llama-server.log`, `~/.hermes/logs/*.log` |
+| Logs | llama-server's log or the agent's newest Hermes log, live, with filters for requests or warnings and errors | `~/local-ai/llama-server.log`, `~/agents/worker/.hermes/logs/*.log` |
 | Agent | Needs you, progress, goals with status, today's journal | `GOALS.md`, `PROGRESS.md`, `NEEDS_YOU.md`, `journal/` in the agent's folder |
 
 **Why the speed comes from the log:** llama-server's `/metrics` page only answers when it's started with `--metrics`, and it gives running averages. The log has a line for every request, so slow outliers show up. If you add `--metrics`, the dashboard also reads it.
@@ -48,15 +48,16 @@ Everything has a default that matches the repo. The port and model profile come 
   "port": 8081,
   "repoDir": "~/local-ai",
   "model": "gemma-4-e4b",
-  "agentsDir": "~/OpenBot/Agents",
+  "agentsDir": "~/agents",
   "agentId": "",
-  "hermesLogsDir": "~/.hermes/logs"
+  "hermesLogsDir": "~/agents/worker/.hermes/logs"
 }
 ```
 
 - `port`: defaults to `PORT` in `config/local.env`. Set `PORT=8081` there if another program has 8080, and the scripts and dashboard both follow.
 - `model`: a profile name from [`config/models/`](../config/models/README.md), passed to the start script as `LOCAL_MODEL`. Defaults to `LOCAL_MODEL` in `config/local.env`. The status bar shows the model file that's actually loaded, since the API name is always `local`.
-- `agentsDir`: this path comes from the repo's `docs/always-on-agent.md`. OpenBot's own README doesn't name it, so if the agent panel says the folder is missing, check the agent's settings in OpenBot and set it here.
+- `agentsDir`: the folder `scripts/setup-agent.sh` makes agents in. Each subfolder with goal files is one agent. Set it here if you used `AGENTS_DIR=`.
+- `hermesLogsDir`: defaults to the worker's own Hermes logs. Point it at `~/.hermes/logs` to watch your everyday Hermes instead.
 - `host` must be `127.0.0.1` or `localhost`. Anything else is refused.
 
 ## Privacy and safety

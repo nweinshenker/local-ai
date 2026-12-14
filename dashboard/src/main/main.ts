@@ -44,7 +44,7 @@ function startLlamaTail(): FileTail {
   return tail;
 }
 
-/** Hermes may start a new log file; follow whichever .log in ~/.hermes/logs changed last. */
+/** Hermes may start a new log file; follow whichever .log in the logs folder changed last. */
 function startHermesTail(): () => void {
   let tail: FileTail | null = null;
   const pick = async () => {

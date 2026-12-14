@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: superseded by ADR-0015
 date: 2026-12-13
 decision-makers: nweinshenker
 tags:

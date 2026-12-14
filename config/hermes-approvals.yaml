@@ -1,4 +1,7 @@
-# Merge this block into ~/.hermes/config.yaml.
+# Approval rules for your everyday Hermes (~/.hermes/config.yaml), if you want
+# the same limits there. The always-on agents don't need this file: they get
+# these rules from config/agent-config.yaml when scripts/setup-agent.sh runs.
+#
 # If the file already has an `approvals:` section, merge the keys into it
 # instead of adding a second `approvals:` section.
 #

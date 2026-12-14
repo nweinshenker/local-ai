@@ -1,4 +1,4 @@
-// Reads an OpenBot agent's folder: GOALS.md, PROGRESS.md, NEEDS_YOU.md and journal/.
+// Reads an agent's folder: GOALS.md, PROGRESS.md, NEEDS_YOU.md and journal/.
 // The file layout follows docs/always-on-agent.md in the local-ai repo. Read only.
 import { promises as fs } from 'node:fs';
 import { join, resolve, sep } from 'node:path';

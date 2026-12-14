@@ -202,7 +202,7 @@ function renderAgent(s: Snapshot): void {
     body.style.display = 'none';
     empty.textContent = s.agentsDirExists
       ? `No agent folders in ${s.config.agentsDir} yet. Create one with docs/always-on-agent.md, "The goal loop".`
-      : `${s.config.agentsDir} doesn't exist yet. Set agentsDir in ${s.config.configFile} if your OpenBot agents live elsewhere.`;
+      : `${s.config.agentsDir} doesn't exist yet. Set agentsDir in ${s.config.configFile} if your agents live elsewhere.`;
     return;
   }
   empty.style.display = 'none';

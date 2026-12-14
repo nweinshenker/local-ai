@@ -20,9 +20,9 @@ export function defaults(home = homedir()): DashboardConfig {
     repoDir,
     startScript: join(repoDir, 'scripts', 'start-server.sh'),
     model: '',
-    agentsDir: join(home, 'OpenBot', 'Agents'),
+    agentsDir: join(home, 'agents'),
     agentId: '',
-    hermesLogsDir: join(home, '.hermes', 'logs'),
+    hermesLogsDir: join(home, 'agents', 'worker', '.hermes', 'logs'),
     pollMs: 2000,
   };
 }
