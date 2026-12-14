@@ -153,10 +153,12 @@ let
 
   linuxRun = ''
     args=(--ro-bind / / --dev /dev --proc /proc --bind /tmp /tmp --bind "$agent" "$agent" --die-with-parent --clearenv)
-    for rel in ${lib.escapeShellArgs extraWrite}; do
+    extra=(${lib.escapeShellArgs extraWrite})
+    deny=(${lib.escapeShellArgs denyRead})
+    for rel in "''${extra[@]}"; do
       [ -e "$home/$rel" ] && args+=(--bind "$home/$rel" "$home/$rel")
     done
-    for rel in ${lib.escapeShellArgs denyRead}; do
+    for rel in "''${deny[@]}"; do
       if [ -d "$home/$rel" ]; then args+=(--tmpfs "$home/$rel")
       elif [ -e "$home/$rel" ]; then args+=(--ro-bind /dev/null "$home/$rel"); fi
     done

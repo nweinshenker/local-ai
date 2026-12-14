@@ -28,7 +28,7 @@ Tick each box as you go, so you can see where you stopped. `bash scripts/check.s
 
 - [ ] Sandbox installed and `agent-sandbox-worker --check` shows nothing broken, or the agent runs in a separate macOS user
 - [ ] `bash scripts/check.sh` shows approvals, unattended refusal and skill review in place
-- [ ] No Slack, Telegram or email on this agent
+- [ ] No messaging channel on this agent, or Signal limited to your own number ([signal.md](signal.md))
 - [ ] Cloud fallback decided: none, or added with `fallback add` and that account has a spending limit
 - [ ] `flake.lock` committed after `nix flake lock`
 

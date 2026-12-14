@@ -109,7 +109,7 @@ An agent that runs while you sleep needs limits it can't talk its way past. Each
 | Skills and memory | `skills.write_approval: true`, `memory.write_approval: true` | You see every self-written method and memory before it's used |
 | Its own rules | The sandbox's config lock | The agent can't edit its own `config.yaml` or `.env` to loosen any of the above |
 | Money | A spending limit on any cloud account the agent can use, including the [fallback](#cloud-fallback) | A limit makes requests fail once it's spent |
-| Reaching people | Don't connect Slack, Telegram, WhatsApp or email at first | It can't send what it has no channel for; anything outward goes to `NEEDS_YOU.md` |
+| Reaching people | Start with no channel. When you want one, use Signal limited to your own number ([signal.md](signal.md)) | It can't send what it has no channel for; anything outward goes to `NEEDS_YOU.md` |
 
 `scripts/setup-agent.sh` writes the approvals and review settings for you. `bash scripts/check.sh` confirms they're still there.
 
@@ -119,7 +119,7 @@ An agent that runs while you sleep needs limits it can't talk its way past. Each
 
 | Rule | What the worker gets |
 | --- | --- |
-| Write | Only `~/agents/worker/` and temporary files |
+| Write | Only `~/agents/worker/`, temporary files, and Hermes's small lock folder |
 | Read | Everything except the private folders listed: `~/.ssh`, `~/.aws`, keychains, browser profiles, `~/Documents`, `~/Desktop`, `~/Downloads`, your everyday `~/.hermes`, and more |
 | Network | `web`: this Mac, plus HTTPS and DNS. Set `local` for this Mac only |
 | Its own rules | Can't change its own `config.yaml` or `.env` |

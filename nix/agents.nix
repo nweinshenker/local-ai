@@ -16,6 +16,8 @@
 #              its full path. The folder and network rules are the wall.
 #   denyRead   Folders under your home the agent can't read at all.
 #   extraWrite More folders under your home it may write to. Keep this short.
+#              ".local/state/hermes" is where Hermes keeps the lock that stops two
+#              gateways using one messaging account.
 #   lockConfig true: the agent can't change its own Hermes config.yaml or .env,
 #              so it can't loosen its approval rules. You still edit them yourself.
 { pkgs }:
@@ -29,6 +31,7 @@ let
     ".config/gh"
     ".config/gcloud"
     ".docker"
+    ".local/share/signal-cli"
     "Library/Keychains"
     "Library/Mail"
     "Library/Messages"
@@ -67,7 +70,7 @@ in
         ripgrep
       ]);
     denyRead = private ++ [ ".hermes" ];
-    extraWrite = [ ];
+    extraWrite = [ ".local/state/hermes" ];
     lockConfig = true;
   };
 
@@ -77,7 +80,7 @@ in
     network = "web";
     tools = basics ++ [ pkgs.jq ];
     denyRead = private ++ [ ".hermes" ];
-    extraWrite = [ ];
+    extraWrite = [ ".local/state/hermes" ];
     lockConfig = true;
   };
 }

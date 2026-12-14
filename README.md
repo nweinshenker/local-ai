@@ -145,6 +145,8 @@ mkdir -p ~/hermes-test && cd ~/hermes-test && touch a.txt b.txt && hermes
 
 Ask: "List the files in this folder." It works when Hermes runs a real tool call and names `a.txt` and `b.txt`. If it prints raw JSON like `{"name": ...}`, tool calls aren't being parsed: check that the server has `--jinja`. The first reply can take a minute or more. That's the model reading Hermes's long system prompt and tool list, not a freeze.
 
+**Optional: Signal.** `bash scripts/setup-signal.sh` links Hermes to your Signal account so you can message it from your phone; see [docs/signal.md](docs/signal.md).
+
 **Optional: Slack.** Run `hermes gateway setup`, choose Slack, and follow the Slack guide for the bot and app tokens and your member ID. Socket Mode needs no public URL, but the gateway process must keep running on the Mac, so the bot only answers while the Mac is awake.
 
 ### Gotchas
