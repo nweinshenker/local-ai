@@ -2,6 +2,8 @@
 
 OpenBot can already run Hermes Agent on your local Qwen, so the missing piece is a schedule and a goal file, not new software. An OpenBot routine wakes the Hermes agent every hour. The agent reads your goals, does one small step, writes down where it stopped, and goes back to sleep.
 
+Why each choice was made is in [docs/decisions/](decisions/README.md), one MADR record per decision.
+
 Read it in this order: [What runs on your Mac](#what-runs-on-your-mac), [Install](#install), [Lock it down](#lock-it-down), [The goal loop](#the-goal-loop), [Self-improvement](#self-improvement-whats-real-on-a-9b-model), [Weekly check](#weekly-check). [setup-checklist.md](setup-checklist.md) has the same steps as tick boxes.
 
 Facts here were checked on **Dec 13, 2026** against OpenBot 0.88.0 to 0.89.0 and Hermes Agent 0.21. Menu names come from OpenBot's README and changelog, so they may read slightly differently in the app.
@@ -33,7 +35,15 @@ Every step checks first and skips what's already there.
    curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
    ```
    Then open a new Terminal window so the `hermes` command is found. OpenBot uses this same copy and your `~/.hermes` folder. If Hermes is missing, OpenBot's Download button on the Hermes row runs the same official installer.
-3. **Point Hermes at Qwen.** Run `hermes model`, choose **Custom endpoint**, and enter the base URL `start-server.sh` printed (for example `http://127.0.0.1:8080/v1`), a blank API key, and context length `65536`. Then run `hermes`, ask it to list a test folder, and check that it runs a real tool call.
+3. **Point Hermes at Qwen.** If you're signed in to Nous Portal and want to keep it for everyday chats, add local Qwen as a second endpoint and leave the portal as the default ([ADR 0004](decisions/0004-nous-portal-and-local-qwen-side-by-side.md)). Add this to `~/.hermes/config.yaml`, using the port `start-server.sh` printed and the model id from `curl -s http://127.0.0.1:8081/v1/models`:
+   ```yaml
+   model_aliases:
+     local:
+       model: <model id>
+       provider: custom
+       base_url: "http://127.0.0.1:8081/v1"
+   ```
+   Then in OpenBot, pick the Qwen model in the agent's model picker. If the picker doesn't list it, make Qwen the default instead: run `hermes model`, choose **Custom endpoint**, enter that base URL, a blank API key and context length `65536`, and reach portal models with `/model <name> --provider nous`. Either way, run `hermes`, ask it to list a test folder, and check that it runs a real tool call.
 4. **Connect OpenBot.** In **Server settings > Providers**, find the **Hermes Agent** row. Create an agent with Hermes as its provider and pick the Qwen model. OpenBot starts Hermes with `hermes acp`.
 5. **Check.** `bash scripts/check.sh` (add `PORT=8081` if you moved the port) lists what's done and what's left.
 

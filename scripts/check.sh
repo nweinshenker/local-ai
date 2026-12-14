@@ -14,7 +14,7 @@ check "model downloaded"             "test -f '$MODEL'"                        "
 check "llama-server answering"       "curl -sf -m 3 http://127.0.0.1:$PORT/v1/models" "bash scripts/start-server.sh (or set PORT=)"
 check "Hermes Agent installed"       "command -v hermes"                       "see docs/always-on-agent.md, step 2"
 check "Hermes approvals configured"  "grep -q '^approvals:' ~/.hermes/config.yaml" "merge config/hermes-approvals.yaml into ~/.hermes/config.yaml"
-check "Hermes pointed at local URL"  "grep -Eq '127\.0\.0\.1:$PORT|localhost:$PORT' ~/.hermes/config.yaml" "hermes model > Custom endpoint > http://127.0.0.1:$PORT/v1"
+check "Hermes has the local URL"    "grep -Eq '127\.0\.0\.1:$PORT|localhost:$PORT' ~/.hermes/config.yaml" "hermes model > Custom endpoint > http://127.0.0.1:$PORT/v1"
 check "no cloud fallback configured" "! grep -q '^fallback_providers:' ~/.hermes/config.yaml" "remove fallback_providers while you test (README, Hermes section)"
 check "OpenBot installed"            "test -d /Applications/OpenBot.app"       "optional; see docs/always-on-agent.md"
 
