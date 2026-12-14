@@ -7,7 +7,7 @@ import type { AgentInfo, Goal } from './types';
 const MAX_FILE = 256 * 1024;
 const JOURNAL_RE = /^\d{4}-\d{2}-\d{2}\.md$/;
 
-async function readCapped(path: string): Promise<string | null> {
+export async function readCapped(path: string): Promise<string | null> {
   try {
     const fh = await fs.open(path, 'r');
     try {

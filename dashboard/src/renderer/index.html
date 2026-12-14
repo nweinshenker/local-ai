@@ -16,6 +16,10 @@
         <div class="sub" id="state-text">Checking llama-server…</div>
       </div>
     </div>
+    <nav class="views" role="tablist" aria-label="View">
+      <button class="view-tab active" data-view="herd" role="tab">Agents <span class="count" id="herd-alert" hidden></span></button>
+      <button class="view-tab" data-view="server" role="tab">Model server</button>
+    </nav>
     <div class="facts" id="facts"></div>
     <div class="actions">
       <span class="action-msg" id="action-msg" role="status"></span>
@@ -24,6 +28,56 @@
     </div>
   </header>
 
+  <div class="view" id="view-herd">
+    <div class="herd-main">
+      <div class="tally" id="tally"></div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Agents and their workspaces</h2>
+          <span class="hint" id="herd-hint"></span>
+        </div>
+        <div class="herd-empty empty" id="herd-empty"></div>
+        <div class="herd" id="herd" role="list"></div>
+      </section>
+      <div class="herd-lower">
+        <section class="panel">
+          <div class="panel-head"><h2>Coming up</h2><span class="hint">Next scheduled runs, soonest first</span></div>
+          <ul class="plain" id="upcoming"></ul>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Messaging</h2><span class="hint">Services each agent is signed in to</span></div>
+          <ul class="plain" id="messaging"></ul>
+        </section>
+      </div>
+    </div>
+    <section class="panel agent">
+      <div class="panel-head">
+        <h2>Agent</h2>
+        <select id="agent-select" aria-label="Agent"></select>
+      </div>
+      <div id="agent-empty" class="empty"></div>
+      <div id="agent-body">
+        <div class="block needs" id="needs-block">
+          <h3>Needs you <span class="count" id="needs-count">0</span></h3>
+          <ul id="needs"></ul>
+        </div>
+        <div class="block">
+          <h3>Progress</h3>
+          <dl id="progress"></dl>
+        </div>
+        <div class="block">
+          <h3>Goals</h3>
+          <ol id="goals" class="goals"></ol>
+        </div>
+        <div class="block">
+          <h3>Journal <span class="hint" id="journal-date"></span></h3>
+          <ul id="journal" class="journal"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="view" id="view-server" hidden>
   <section class="cards">
     <div class="card">
       <div class="label">Prefill <span class="hint">reading your prompt</span></div>
@@ -66,7 +120,6 @@
     </div>
   </section>
 
-  <main class="split">
     <section class="panel logs">
       <div class="panel-head">
         <div class="tabs" role="tablist">
@@ -85,32 +138,7 @@
       <div class="log" id="log" tabindex="0"></div>
     </section>
 
-    <section class="panel agent">
-      <div class="panel-head">
-        <h2>Agent</h2>
-        <select id="agent-select" aria-label="Agent"></select>
-      </div>
-      <div id="agent-empty" class="empty"></div>
-      <div id="agent-body">
-        <div class="block needs" id="needs-block">
-          <h3>Needs you <span class="count" id="needs-count">0</span></h3>
-          <ul id="needs"></ul>
-        </div>
-        <div class="block">
-          <h3>Progress</h3>
-          <dl id="progress"></dl>
-        </div>
-        <div class="block">
-          <h3>Goals</h3>
-          <ol id="goals" class="goals"></ol>
-        </div>
-        <div class="block">
-          <h3>Journal <span class="hint" id="journal-date"></span></h3>
-          <ul id="journal" class="journal"></ul>
-        </div>
-      </div>
-    </section>
-  </main>
+  </div>
   <footer class="foot" id="foot"></footer>
   <script type="module" src="app.js"></script>
 </body>

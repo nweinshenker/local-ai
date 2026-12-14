@@ -1,6 +1,6 @@
 // The window. It only shows data from window.dashboard (see preload.ts) and builds
 // every element with textContent, so text from logs or goal files is never run as HTML.
-import type { AgentInfo, DashboardApi, LogBatch, LogLine, LogSource, RequestTiming, Snapshot } from '../core/types';
+import type { AgentInfo, DashboardApi, HerdAgent, HerdJob, LogBatch, LogLine, LogSource, RequestTiming, Snapshot } from '../core/types';
 
 declare global {
   interface Window {
@@ -178,6 +178,182 @@ function renderCharts(s: Snapshot): void {
   tokenBars($('chart-tokens') as unknown as SVGSVGElement, t);
 }
 
+// ---------- agents view ----------
+
+function until(ms: number): string {
+  const s = Math.round((ms - Date.now()) / 1000);
+  if (s <= 0) return 'due now';
+  if (s < 3600) return `in ${Math.max(1, Math.round(s / 60))} min`;
+  if (s < 86400) return `in ${Math.round(s / 3600)} h`;
+  return `in ${Math.round(s / 86400)} d`;
+}
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function statusOf(a: HerdAgent): { dot: string; text: string } {
+  if (a.gateway === 'crashed') return { dot: 'crashed', text: 'Stopped unexpectedly' };
+  if (a.gateway === 'running') return a.working ? { dot: 'working', text: 'Working now' } : { dot: 'running', text: 'Running, idle' };
+  if (a.gateway === 'never') return { dot: 'stopped', text: a.hasHermes ? 'Not started yet' : 'Not set up' };
+  return { dot: 'stopped', text: 'Stopped' };
+}
+
+function jobEl(j: HerdJob): HTMLElement {
+  const d = el('div', 'job');
+  d.append(el('span', 'job-name', j.name), el('code', undefined, j.schedule));
+  if (j.paused) d.append(el('span', 'pill', 'paused'));
+  if (j.model) d.append(el('span', 'pill', `pinned: ${j.model}`));
+  const bits: string[] = [];
+  if (!j.paused && j.nextRunAt) bits.push(`next ${clock(j.nextRunAt)} (${until(j.nextRunAt)})`);
+  if (j.lastRunAt) bits.push(`last ${ago(j.lastRunAt)}${j.lastStatus ? `, ${j.lastStatus}` : ''}`);
+  else bits.push('never run');
+  if (j.runs) bits.push(`${j.runs} ${j.runs === 1 ? 'run' : 'runs'} kept`);
+  d.append(el('span', 'when', bits.join(' · ')));
+  return d;
+}
+
+function herdRow(a: HerdAgent, selected: boolean): HTMLElement {
+  const row = el('div', `herd-row ${a.kind}${selected ? ' selected' : ''}`);
+  row.setAttribute('role', 'listitem');
+  const st = statusOf(a);
+
+  const who = el('div', 'who');
+  const whoText = el('div');
+  whoText.append(el('div', 'name', a.kind === 'everyday' ? 'Everyday Hermes' : a.id), el('div', 'line2', st.text));
+  if (a.needsYou) {
+    const n = el('span', 'pill warn', `${a.needsYou} need${a.needsYou === 1 ? 's' : ''} you`);
+    whoText.append(n);
+  }
+  who.append(el('span', `dot ${st.dot}`), whoText);
+
+  const work = el('div');
+  if (a.kind === 'everyday') {
+    work.append(el('div', 'line2', 'No folder of its own. It works wherever you start it.'), el('div', 'path', `\u200e${a.hermesHome}`));
+  } else {
+    // The mark keeps the leading slash at the front while the path is cut from the left.
+    const p = el('div', 'path', `\u200e${a.workspace}`);
+    p.title = a.workspace;
+    work.append(p);
+    if (a.step) {
+      const stp = el('div', 'line2', a.step);
+      stp.title = a.step;
+      work.append(stp);
+    }
+    const open = el('button', 'link', 'Open folder');
+    open.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void window.dashboard.openWorkspace(a.id);
+    });
+    work.append(open);
+  }
+
+  const sched = el('div');
+  if (a.jobs.length) sched.append(...a.jobs.map(jobEl));
+  else sched.append(el('div', 'line2', 'No schedule'));
+
+  const chips = el('div', 'chips');
+  for (const c of a.channels) {
+    const live = a.gateway === 'running';
+    const chip = el('span', `pill ${!live ? '' : c.needsAttention ? 'bad' : c.connected ? 'ok' : 'warn'}`, live ? `${cap(c.name)}: ${c.state}` : `${cap(c.name)}: off`);
+    if (c.error) chip.title = c.error;
+    chips.append(chip);
+  }
+  if (!a.channels.length) chips.append(el('span', 'pill', 'No messaging'));
+  if (a.kind === 'agent') {
+    chips.append(el('span', `pill ${a.sandboxed ? 'ok' : ''}`, a.sandboxed ? 'Sandboxed' : 'No sandbox'));
+    chips.append(el('span', `pill ${a.startsAtLogin ? 'ok' : ''}`, a.startsAtLogin ? 'Starts at login' : 'Manual start'));
+  }
+
+  row.append(who, work, sched, chips);
+  if (a.problems.length) {
+    const ul = el('ul', 'problems');
+    ul.append(...a.problems.map((p) => el('li', p.level, p.text)));
+    row.append(ul);
+  }
+  if (a.kind === 'agent') {
+    row.tabIndex = 0;
+    const pick = async () => {
+      await window.dashboard.selectAgent(a.id);
+      void refresh();
+    };
+    row.addEventListener('click', () => void pick());
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        void pick();
+      }
+    });
+  }
+  return row;
+}
+
+function tallyCard(label: string, value: number, meta: string, cls = ''): HTMLElement {
+  const c = el('div', `card ${cls}`);
+  c.append(el('div', 'label', label), el('div', 'big', String(value)), el('div', 'meta', meta));
+  return c;
+}
+
+let herdKey = '';
+function renderHerd(s: Snapshot): void {
+  const herd = s.herd;
+  // Rebuild only when something changed, so a row you're tabbing through keeps focus.
+  const key = JSON.stringify([herd, s.agent?.id, Math.floor(Date.now() / 30000)]);
+  if (key === herdKey) return;
+  herdKey = key;
+
+  const running = herd.filter((a) => a.gateway === 'running');
+  const problems = herd.reduce((n, a) => n + a.problems.length, 0);
+  const errors = herd.some((a) => a.problems.some((p) => p.level === 'error'));
+  const needs = herd.reduce((n, a) => n + a.needsYou, 0);
+  const channels = new Set(running.flatMap((a) => a.channels.filter((c) => c.connected).map((c) => c.name)));
+  $('tally').replaceChildren(
+    tallyCard('Agents', herd.length, s.config.agentsDir),
+    tallyCard('Running', running.length, `${herd.length - running.length} stopped`, running.length ? 'good' : ''),
+    tallyCard('Working now', running.filter((a) => a.working).length, 'A turn or a scheduled run in progress'),
+    tallyCard('Need you', needs, needs ? 'Open items in NEEDS_YOU.md' : 'Nothing waiting', needs ? 'warn' : ''),
+    tallyCard('Problems', problems, problems ? 'Listed under each agent' : `${channels.size} messaging ${channels.size === 1 ? 'service' : 'services'} connected`, errors ? 'bad' : problems ? 'warn' : ''),
+  );
+  const alert = $('herd-alert');
+  alert.hidden = !(problems + needs);
+  alert.textContent = String(problems + needs);
+
+  const list = $('herd');
+  const empty = $('herd-empty');
+  if (!herd.length) {
+    list.replaceChildren();
+    empty.style.display = 'block';
+    empty.textContent = `No agents yet. Make one with: bash scripts/setup-agent.sh worker (it creates ${s.config.agentsDir}/worker).`;
+  } else {
+    empty.style.display = 'none';
+    const head = el('div', 'herd-head');
+    head.append(el('span', undefined, 'Agent'), el('span', undefined, 'Workspace'), el('span', undefined, 'Schedule'), el('span', undefined, 'Messaging and guard'));
+    list.replaceChildren(head, ...herd.map((a) => herdRow(a, a.id === s.agent?.id)));
+  }
+  $('herd-hint').textContent = 'Click an agent to see its goals. Its log is under Model server, Hermes tab.';
+
+  const up = herd
+    .flatMap((a) => a.jobs.filter((j) => !j.paused && j.nextRunAt).map((j) => ({ a, j })))
+    .sort((x, y) => x.j.nextRunAt! - y.j.nextRunAt!)
+    .slice(0, 8);
+  $('upcoming').replaceChildren(...up.map(({ a, j }) => {
+    const li = el('li');
+    li.append(el('span', 'when-col', clock(j.nextRunAt!)), el('span', 'grow', `${a.kind === 'everyday' ? 'Everyday' : a.id} · ${j.name}`));
+    li.append(el('span', a.gateway === 'running' ? 'soft' : 'pill warn', a.gateway === 'running' ? until(j.nextRunAt!) : "won't fire: stopped"));
+    return li;
+  }));
+  if (!up.length) $('upcoming').append(el('li', 'hint', 'Nothing scheduled.'));
+
+  const msg = herd.flatMap((a) => a.channels.map((c) => ({ a, c })));
+  $('messaging').replaceChildren(...msg.map(({ a, c }) => {
+    const live = a.gateway === 'running';
+    const li = el('li');
+    const uses = a.jobs.filter((j) => j.deliver.includes(c.name)).map((j) => j.name);
+    li.append(el('span', 'grow', `${cap(c.name)} · ${a.kind === 'everyday' ? 'Everyday' : a.id}${uses.length ? ` · receives ${uses.join(', ')}` : ''}`));
+    li.append(el('span', `pill ${!live ? '' : c.needsAttention ? 'bad' : c.connected ? 'ok' : 'warn'}`, live ? c.state : 'agent stopped'));
+    return li;
+  }));
+  if (!msg.length) $('messaging').append(el('li', 'hint', 'No agent has a messaging service yet. See docs/signal.md.'));
+}
+
 // ---------- agent ----------
 
 let agentKey = '';
@@ -305,6 +481,7 @@ async function refresh(): Promise<void> {
     renderHeader(s);
     renderCards(s);
     renderCharts(s);
+    renderHerd(s);
     renderAgent(s);
     $('foot').textContent = '';
     $('foot').append(
@@ -321,6 +498,14 @@ function wire(): void {
     document.body.textContent = 'Open this with Electron (npm start), not in a browser.';
     return;
   }
+  document.querySelectorAll<HTMLButtonElement>('.view-tab').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.view-tab').forEach((x) => x.classList.toggle('active', x === b));
+      $('view-herd').hidden = b.dataset.view !== 'herd';
+      $('view-server').hidden = b.dataset.view !== 'server';
+      if (b.dataset.view === 'server') redrawLog();
+    }),
+  );
   document.querySelectorAll<HTMLButtonElement>('.tab').forEach((b) =>
     b.addEventListener('click', () => {
       document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));

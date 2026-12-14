@@ -1,10 +1,39 @@
 # Local AI dashboard
 
-A desktop window for your local AI stack, in place of Terminal tabs and `tail -f`. It shows llama-server's status and speed, its live log, Hermes's log, and your agent's goals, progress, journal and anything waiting on you. It works with any open model that llama-server loads.
+A desktop window for your local AI stack, in place of Terminal tabs and `tail -f`. It has two views:
 
-![Dashboard with sample data](docs/screenshot.png)
+- **Agents**: every agent on this Mac in one list. For each one: whether it's running, the folder it works in, its schedule and next run, the messaging services it's signed in to (Signal, Telegram and any other Hermes supports), whether it's sandboxed, and anything that's wrong.
+- **Model server**: llama-server's status and speed, its live log and Hermes's log. It works with any open model that llama-server loads.
 
-*Picture from `npm run demo`, which uses made-up data.*
+![Agents view with sample data](docs/agents.png)
+
+![Model server view with sample data](docs/screenshot.png)
+
+*Pictures from `npm run demo`, which uses made-up data. The second is from before the two views were split; the agent panel now sits in the Agents view.*
+
+## The Agents view
+
+One row per folder in `~/agents/`, plus one for your everyday Hermes (`~/.hermes`) when it exists. Click a row to see that agent's goals, progress and journal on the right; the Hermes log tab then follows that agent too.
+
+| Column | What you see | Where it comes from |
+| --- | --- | --- |
+| Agent | Working now, running and idle, stopped, or stopped unexpectedly; how many items need you | `.hermes/gateway_state.json` and whether that process still exists; `NEEDS_YOU.md` |
+| Workspace | The folder the agent works in, its current step, a button to open it in Finder | The folder itself; `PROGRESS.md` |
+| Schedule | Each scheduled job, its cron line, next run, last run and result, and how many runs are kept | `.hermes/cron/jobs.json`, file names in `.hermes/cron/output/` |
+| Messaging and guard | Each service and its state; sandboxed or not; starts at login or not | `platforms` in `gateway_state.json`; `~/Library/LaunchAgents/local-ai.agent-<name>.plist` |
+
+Below the list, **Coming up** puts every agent's next runs on one timeline, and **Messaging** lists each service with the agent that holds it and the jobs that deliver to it.
+
+**Problems are found by fixed rules, not by a model**, so the same files always give the same list:
+
+- The state file says running but the process is gone (it crashed or was killed).
+- The agent is stopped and has a schedule that isn't paused, so that schedule won't fire.
+- The gateway is running but its schedule hasn't ticked for 5 minutes.
+- A messaging service isn't connected, or Hermes marked it as needing you.
+- A job delivers to a service that isn't connected on that agent.
+- A job's last run failed, or it failed twice or more in a row.
+
+The view only reads. To start, stop, pause or change an agent, use the commands in [the guide](../docs/always-on-agent.md).
 
 ## What it shows
 
@@ -57,7 +86,9 @@ Everything has a default that matches the repo. The port and model profile come 
 - `port`: defaults to `PORT` in `config/local.env`. Set `PORT=8081` there if another program has 8080, and the scripts and dashboard both follow.
 - `model`: a profile name from [`config/models/`](../config/models/README.md), passed to the start script as `LOCAL_MODEL`. Defaults to `LOCAL_MODEL` in `config/local.env`. The status bar shows the model file that's actually loaded, since the API name is always `local`.
 - `agentsDir`: the folder `scripts/setup-agent.sh` makes agents in. Each subfolder with goal files is one agent. Set it here if you used `AGENTS_DIR=`.
-- `hermesLogsDir`: defaults to the worker's own Hermes logs. Point it at `~/.hermes/logs` to watch your everyday Hermes instead.
+- `hermesLogsDir`: the Hermes log shown when the selected agent has no logs of its own. Defaults to the worker's.
+- `everydayHermesDir`: your everyday Hermes home, shown as its own row. Defaults to `~/.hermes`.
+- `launchAgentsDir`: where `scripts/install-services.sh` puts its `.plist` files. Defaults to `~/Library/LaunchAgents`.
 - `host` must be `127.0.0.1` or `localhost`. Anything else is refused.
 
 ## Privacy and safety
@@ -65,17 +96,18 @@ Everything has a default that matches the repo. The port and model profile come 
 - The only network traffic is to llama-server on 127.0.0.1. The window can't reach the network at all, and Chromium's own background checks are switched off.
 - The window has no Node access. Text from logs and agent files is shown as plain text, never run as HTML.
 - Log lines that look like keys or tokens are masked before they're shown.
-- It never reads Hermes's `.env` or `auth.json`, only `.log` files.
+- It never reads Hermes's `.env`, `auth.json` or `config.yaml`, so no token or phone number reaches the window. From a Hermes folder it reads `.log` files, `gateway_state.json`, `cron/jobs.json` and the file names in `cron/output/`. A job's prompt and the address after a delivery target (`signal:+1…`) are dropped.
+- "Open folder" only opens a folder directly inside `agentsDir`.
 
 ## Layout
 
 ```
-src/core/      pure logic, tested without Electron (log parsing, llama-server client, agent files, start/stop)
+src/core/      pure logic, tested without Electron (log parsing, llama-server client, agent files, the agents list in herd.ts, start/stop)
 src/main/      Electron main process and the preload bridge
 src/renderer/  the window: HTML, CSS and plain TypeScript
 test/          node:test tests
 scripts/       build helper and the demo
-docs/          the screenshot (decisions are ADRs 0008 to 0013 in ../docs/decisions)
+docs/          the screenshots (decisions are ADRs 0008 to 0013 in ../docs/decisions)
 ```
 
 ## Sources

@@ -1,8 +1,9 @@
 // Electron main process. It does all reading (files, lsof, 127.0.0.1) and hands
 // plain data to a sandboxed window that has no Node access and can't reach the network.
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { safeAgentDir } from '../core/agent';
 import { configPath, loadConfig } from '../core/config';
 import { TimingCollector, toLogLines } from '../core/logParser';
 import { redact } from '../core/redact';
@@ -44,16 +45,28 @@ function startLlamaTail(): FileTail {
   return tail;
 }
 
+/** The selected agent's own Hermes logs when it has some, otherwise the folder from settings. */
+function hermesLogsDir(): string {
+  try {
+    const dir = join(safeAgentDir(cfg.agentsDir, selectedAgent), '.hermes', 'logs');
+    if (existsSync(dir)) return dir;
+  } catch {
+    /* no agent selected */
+  }
+  return cfg.hermesLogsDir;
+}
+
 /** Hermes may start a new log file; follow whichever .log in the logs folder changed last. */
 function startHermesTail(): () => void {
   let tail: FileTail | null = null;
   const pick = async () => {
-    const file = await newestLogFile(cfg.hermesLogsDir);
+    const dir = hermesLogsDir();
+    const file = await newestLogFile(dir);
     if (file === tail?.path) return;
     tail?.stop();
     tail = null;
     if (!file) {
-      send({ source: 'hermes', file: null, lines: [], reset: true, note: `No .log files in ${cfg.hermesLogsDir} yet.` });
+      send({ source: 'hermes', file: null, lines: [], reset: true, note: `No .log files in ${dir} yet.` });
       return;
     }
     tail = new FileTail(file, (e) => {
@@ -109,6 +122,10 @@ function createWindow(): void {
     // Used by scripts/demo.mjs to save a picture of the window, then quit.
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
+        if (process.env.LAD_SCREENSHOT_VIEW === 'server') {
+          await win!.webContents.executeJavaScript(`document.querySelector('[data-view="server"]').click()`);
+          await new Promise((r) => setTimeout(r, 300));
+        }
         const img = await win!.webContents.capturePage();
         writeFileSync(shot, img.toPNG());
         app.quit();
@@ -136,6 +153,15 @@ app.whenReady().then(() => {
   ipcMain.handle('stop', () => stopServer(cfg));
   ipcMain.handle('select-agent', (_e, id: unknown) => {
     if (typeof id === 'string') selectedAgent = id;
+  });
+  ipcMain.handle('open-workspace', (_e, id: unknown) => {
+    // Only a folder directly inside the agents folder; safeAgentDir refuses anything else.
+    if (typeof id !== 'string') return 'Not an agent.';
+    try {
+      return shell.openPath(safeAgentDir(cfg.agentsDir, id));
+    } catch (e) {
+      return (e as Error).message;
+    }
   });
   ipcMain.handle('log-history', (_e, source: unknown) => history[source === 'hermes' ? 'hermes' : 'llama']);
   ipcMain.handle('open-folder', (_e, which: unknown) => {

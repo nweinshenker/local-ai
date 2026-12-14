@@ -69,7 +69,7 @@ Every step checks first and skips what's already there. None uses sudo or adds a
 | Remember across runs | Files in the agent's folder, plus Hermes memory and skills in its `.hermes` | |
 | Ask before risky commands | Hermes approvals | In a scheduled run nobody can answer, so risky commands are refused |
 | Limit what it can touch | The [sandbox](#sandbox-what-each-agent-can-touch) | Without it, the agent can touch whatever you can |
-| Show what's happening | The [dashboard](../dashboard/README.md), `hermes cron` commands, the journal | |
+| Show what's happening | The [dashboard](../dashboard/README.md)'s Agents view (every agent, its folder, schedule and messaging services in one list), `hermes cron` commands, the journal | |
 
 ## Keep it running
 

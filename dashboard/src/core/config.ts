@@ -23,6 +23,8 @@ export function defaults(home = homedir()): DashboardConfig {
     agentsDir: join(home, 'agents'),
     agentId: '',
     hermesLogsDir: join(home, 'agents', 'worker', '.hermes', 'logs'),
+    everydayHermesDir: join(home, '.hermes'),
+    launchAgentsDir: join(home, 'Library', 'LaunchAgents'),
     pollMs: 2000,
   };
 }
@@ -31,7 +33,7 @@ function expand(p: string, home: string): string {
   return p === '~' ? home : p.startsWith('~/') ? join(home, p.slice(2)) : p;
 }
 
-const STRING_KEYS = ['host', 'logFile', 'repoDir', 'startScript', 'model', 'agentsDir', 'agentId', 'hermesLogsDir'] as const;
+const STRING_KEYS = ['host', 'logFile', 'repoDir', 'startScript', 'model', 'agentsDir', 'agentId', 'hermesLogsDir', 'everydayHermesDir', 'launchAgentsDir'] as const;
 
 export function mergeConfig(base: DashboardConfig, raw: unknown, home = homedir()): DashboardConfig {
   const cfg = { ...base };
@@ -101,5 +103,7 @@ export function loadConfig(home = homedir(), env: NodeJS.ProcessEnv = process.en
   if (env.LAD_LOG_FILE) fromEnv.logFile = env.LAD_LOG_FILE;
   if (env.LAD_AGENTS_DIR) fromEnv.agentsDir = env.LAD_AGENTS_DIR;
   if (env.LAD_HERMES_LOGS) fromEnv.hermesLogsDir = env.LAD_HERMES_LOGS;
+  if (env.LAD_EVERYDAY_HERMES) fromEnv.everydayHermesDir = env.LAD_EVERYDAY_HERMES;
+  if (env.LAD_LAUNCH_AGENTS) fromEnv.launchAgentsDir = env.LAD_LAUNCH_AGENTS;
   return mergeConfig(cfg, fromEnv, home);
 }

@@ -18,6 +18,10 @@ export interface DashboardConfig {
   agentId: string;
   /** The agent's Hermes log folder (~/agents/worker/.hermes/logs). */
   hermesLogsDir: string;
+  /** Your everyday Hermes home (~/.hermes), shown as one more row in the agents view. */
+  everydayHermesDir: string;
+  /** Where install-services.sh puts its .plist files (~/Library/LaunchAgents). */
+  launchAgentsDir: string;
   /** How often the window refreshes, in milliseconds. */
   pollMs: number;
 }
@@ -108,6 +112,68 @@ export interface AgentInfo {
   missing: string[];
 }
 
+/** One messaging service an agent's gateway is signed in to (Signal, Telegram, ...). */
+export interface HerdChannel {
+  name: string;
+  /** Hermes's own word: connected, connecting, error, ... */
+  state: string;
+  connected: boolean;
+  needsAttention: boolean;
+  error?: string;
+  updatedAt?: number;
+}
+
+/** One scheduled job (hermes cron). */
+export interface HerdJob {
+  id: string;
+  name: string;
+  schedule: string;
+  paused: boolean;
+  state: string;
+  nextRunAt?: number;
+  lastRunAt?: number;
+  lastStatus?: string;
+  lastError?: string;
+  failureStreak: number;
+  /** Messaging services the result is sent to. Empty means it stays in the agent's folder. */
+  deliver: string[];
+  /** Set when the job is pinned to a model; pinned jobs don't use the fallback chain. */
+  model?: string;
+  /** Run files kept in cron/output/. */
+  runs: number;
+}
+
+export interface HerdProblem {
+  level: 'warn' | 'error';
+  text: string;
+}
+
+/** running: the gateway process is alive. crashed: its state file says running but the process is gone. never: it has not been started. */
+export type GatewayState = 'running' | 'stopped' | 'crashed' | 'never';
+
+export interface HerdAgent {
+  id: string;
+  kind: 'agent' | 'everyday';
+  /** The folder the agent works in. Empty for the everyday Hermes. */
+  workspace: string;
+  hermesHome: string;
+  hasHermes: boolean;
+  gateway: GatewayState;
+  pid?: number;
+  gatewayUpdatedAt?: number;
+  /** A turn or a scheduled run is in progress right now. */
+  working: boolean;
+  /** The step from PROGRESS.md. */
+  step?: string;
+  channels: HerdChannel[];
+  jobs: HerdJob[];
+  needsYou: number;
+  openGoals: number;
+  startsAtLogin: boolean;
+  sandboxed: boolean;
+  problems: HerdProblem[];
+}
+
 export interface SystemInfo {
   totalMemBytes: number;
   freeMemBytes: number;
@@ -122,6 +188,7 @@ export interface Snapshot {
   system: SystemInfo;
   agents: string[];
   agent: AgentInfo | null;
+  herd: HerdAgent[];
   agentsDirExists: boolean;
   config: {
     host: string;
@@ -147,6 +214,8 @@ export interface DashboardApi {
   start(): Promise<ActionResult>;
   stop(): Promise<ActionResult>;
   selectAgent(id: string): Promise<void>;
+  /** Opens one agent's folder in Finder. */
+  openWorkspace(id: string): Promise<string>;
   logHistory(source: LogSource): Promise<LogBatch>;
   onLog(cb: (batch: LogBatch) => void): () => void;
 }

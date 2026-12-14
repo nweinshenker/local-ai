@@ -16,7 +16,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'lad-demo-'));
 const log = join(tmp, 'llama-server.log');
 const agents = join(tmp, 'Agents');
 const hermes = join(tmp, 'hermes-logs');
-const agent = join(agents, 'hermes-qwen');
+const agent = join(agents, 'worker');
 mkdirSync(join(agent, 'journal'), { recursive: true });
 mkdirSync(hermes, { recursive: true });
 mkdirSync(join(tmp, 'scripts'));
@@ -67,6 +67,46 @@ writeFileSync(join(hermes, 'agent.log'), [
   '2026-12-13 21:00:15 INFO tool: write_file notes/quantization.md',
   '2026-12-13 21:00:41 WARNING approvals: "brew install pandoc" needs approval; written to NEEDS_YOU.md',
 ].join('\n') + '\n');
+
+// Hermes state for the agents view: a running worker, a paused reviewer, a researcher whose
+// gateway died, and the everyday Hermes. This script's own pid stands in for a live gateway.
+const iso = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
+const job = (id, name, expr, o = {}) => ({
+  id, name, schedule_display: expr, enabled: true, state: 'scheduled', paused_at: null, next_run_at: iso(o.next ?? 30),
+  last_run_at: o.last === null ? null : iso(o.last ?? -30), last_status: o.last === null ? null : 'ok', last_error: null,
+  failure_streak: 0, deliver: 'local', model: null, ...o.extra,
+});
+const hermesHome = (home, { pid, state = 'running', platforms = {}, jobs = [], runs = 0 }) => {
+  mkdirSync(join(home, 'cron'), { recursive: true });
+  if (pid !== undefined) {
+    writeFileSync(join(home, 'gateway_state.json'), JSON.stringify({ pid, gateway_state: state, active_agents: 0, platforms, updated_at: iso(0), active_work: null }));
+  }
+  writeFileSync(join(home, 'cron', 'jobs.json'), JSON.stringify({ jobs }));
+  writeFileSync(join(home, 'cron', 'ticker_heartbeat'), `${Date.now() / 1000} ${pid}`);
+  for (const j of jobs.slice(0, 1)) {
+    mkdirSync(join(home, 'cron', 'output', j.id), { recursive: true });
+    for (let i = 0; i < runs; i++) writeFileSync(join(home, 'cron', 'output', j.id, `2026-12-13_${String(9 + i).padStart(2, '0')}-00-00.md`), 'done\n');
+  }
+};
+const connected = { state: 'connected', needs_attention: false, updated_at: iso(-200) };
+hermesHome(join(agent, '.hermes'), { pid: process.pid, jobs: [job('a1', 'goal-loop', '0 9-23 * * *', { next: 24, last: -36 })], runs: 13 });
+const reviewer = join(agents, 'reviewer');
+mkdirSync(reviewer, { recursive: true });
+writeFileSync(join(reviewer, 'NEEDS_YOU.md'), '# Needs you\n');
+writeFileSync(join(reviewer, 'PROGRESS.md'), 'last step: reviewed the worker\'s journal for 12 Dec\n');
+hermesHome(join(reviewer, '.hermes'), { pid: process.pid, jobs: [job('b1', 'daily-review', '0 8 * * *', { next: 640, last: -800, extra: { enabled: false, state: 'paused', paused_at: iso(-90) } })], runs: 4 });
+const researcher = join(agents, 'researcher');
+mkdirSync(researcher, { recursive: true });
+writeFileSync(join(researcher, 'GOALS.md'), '# Goals\n\n## 1. Weekly reading list (priority: medium, status: open)\n');
+writeFileSync(join(researcher, 'PROGRESS.md'), 'next step: summarise three papers on KV cache reuse\n');
+hermesHome(join(researcher, '.hermes'), { pid: 2 ** 22 - 3, platforms: { telegram: { ...connected } }, jobs: [job('c1', 'reading-list', '30 7 * * 1', { next: 95, last: -4000, extra: { deliver: 'telegram' } })], runs: 2 });
+const everyday = join(tmp, 'everyday-hermes');
+hermesHome(everyday, { pid: process.pid, platforms: { signal: connected, telegram: { state: 'error', needs_attention: true, error_message: 'bot token was revoked', updated_at: iso(-50) } },
+  jobs: [job('d1', 'morning-brief', '45 7 * * *', { next: 580, last: -860, extra: { deliver: 'signal' } })], runs: 9 });
+const launchAgents = join(tmp, 'LaunchAgents');
+mkdirSync(launchAgents);
+writeFileSync(join(launchAgents, 'local-ai.agent-worker.plist'), '<string>/nix/store/x/bin/agent-sandbox-worker</string>');
+writeFileSync(join(launchAgents, 'local-ai.agent-researcher.plist'), '<string>hermes</string>');
 
 // A made-up llama-server log: start-up lines, then one request every few seconds.
 writeFileSync(log, [
@@ -126,7 +166,7 @@ server.listen(0, '127.0.0.1', () => {
   const extra = (process.env.LAD_ELECTRON_ARGS ?? '').split(' ').filter(Boolean);
   const child = spawn(electron, [...extra, root], {
     stdio: 'inherit',
-    env: { ...process.env, LAD_CONFIG: join(tmp, 'none.json'), LAD_PORT: String(port), LAD_LOG_FILE: log, LAD_REPO_DIR: tmp, LAD_AGENTS_DIR: agents, LAD_HERMES_LOGS: hermes },
+    env: { ...process.env, LAD_CONFIG: join(tmp, 'none.json'), LAD_PORT: String(port), LAD_LOG_FILE: log, LAD_REPO_DIR: tmp, LAD_AGENTS_DIR: agents, LAD_HERMES_LOGS: hermes, LAD_EVERYDAY_HERMES: everyday, LAD_LAUNCH_AGENTS: launchAgents },
   });
   child.on('exit', (code) => { clearInterval(timer); server.close(); process.exit(code ?? 0); });
 });

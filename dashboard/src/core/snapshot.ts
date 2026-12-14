@@ -2,6 +2,7 @@
 import { promises as fs, existsSync } from 'node:fs';
 import { freemem, homedir, totalmem } from 'node:os';
 import { listAgents, readAgent } from './agent';
+import { readHerd } from './herd';
 import { getServerStatus, type FetchLike } from './llama';
 import { defaultRunner, findListener, processCommand, residentBytes, type Runner } from './proc';
 import type { DashboardConfig, RequestTiming, Snapshot, SystemInfo } from './types';
@@ -27,10 +28,11 @@ export async function systemInfo(): Promise<SystemInfo> {
 
 export async function buildSnapshot(cfg: DashboardConfig, agentId: string, deps: SnapshotDeps): Promise<Snapshot> {
   const run = deps.run ?? defaultRunner;
-  const [server, system, agents] = await Promise.all([
+  const [server, system, agents, herd] = await Promise.all([
     getServerStatus(cfg.host, cfg.port, deps.fetchImpl),
     systemInfo(),
     listAgents(cfg.agentsDir),
+    readHerd(cfg).catch(() => []),
   ]);
 
   // Who owns the port, and how much memory llama-server holds.
@@ -66,6 +68,7 @@ export async function buildSnapshot(cfg: DashboardConfig, agentId: string, deps:
     system,
     agents,
     agent,
+    herd,
     agentsDirExists: existsSync(cfg.agentsDir),
     config: {
       host: cfg.host,

@@ -8,6 +8,7 @@ const api: DashboardApi & { openFolder(which: 'repo' | 'agents' | 'hermes'): Pro
   start: () => ipcRenderer.invoke('start'),
   stop: () => ipcRenderer.invoke('stop'),
   selectAgent: (id: string) => ipcRenderer.invoke('select-agent', id),
+  openWorkspace: (id: string) => ipcRenderer.invoke('open-workspace', id),
   logHistory: (source: LogSource) => ipcRenderer.invoke('log-history', source),
   openFolder: (which) => ipcRenderer.invoke('open-folder', which),
   onLog: (cb: (b: LogBatch) => void) => {
