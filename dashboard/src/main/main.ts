@@ -71,6 +71,12 @@ function startHermesTail(): () => void {
 }
 
 function lockDown(): void {
+  // On Windows and Linux, Chromium fetches spell-check dictionaries from Google's
+  // servers when a session starts (macOS uses its built-in checker). Turn the
+  // checker off and point any download at a dead local address, so it stays offline.
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerLanguages([]);
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/');
   // The window may load only the app's own files. Everything else is cancelled,
   // so a link in a log line or a goal file can't open a web page inside the app.
   session.defaultSession.webRequest.onBeforeRequest((details, cb) => {
